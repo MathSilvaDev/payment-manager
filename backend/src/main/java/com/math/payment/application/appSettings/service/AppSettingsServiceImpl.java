@@ -4,12 +4,11 @@ import com.math.payment.application.appSettings.dto.request.EditAppSettingsReque
 import com.math.payment.application.appSettings.dto.response.AppSettingsResponse;
 import com.math.payment.domain.appSettings.entity.AppSettings;
 import com.math.payment.domain.appSettings.repository.AppSettingsRepository;
+import com.math.payment.infrastructure.exception.appSettings.InternalNotFoundAppSettingsException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.annotation.ApplicationScope;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @ApplicationScope
@@ -38,8 +37,7 @@ public class AppSettingsServiceImpl implements AppSettingsService{
 
     private AppSettings findFirstByOrThrow(){
         return appSettingsRepository.findFirstBy()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.INTERNAL_SERVER_ERROR, "UNEXPECTED ERROR"));
+                .orElseThrow(InternalNotFoundAppSettingsException::new);
     }
 
 }

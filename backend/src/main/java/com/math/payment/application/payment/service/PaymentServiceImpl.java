@@ -14,6 +14,7 @@ import com.math.payment.domain.contact.repository.ContactRepository;
 import com.math.payment.domain.payment.entity.Payment;
 import com.math.payment.domain.payment.enums.TransactionType;
 import com.math.payment.domain.payment.repository.PaymentRepository;
+import com.math.payment.infrastructure.exception.appSettings.InternalNotFoundAppSettingsException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -116,8 +117,7 @@ public class PaymentServiceImpl implements PaymentService{
         if(type == null){
 
             AppSettings appSettings = appSettingsRepository.findFirstBy()
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.INTERNAL_SERVER_ERROR, "UNEXPECTED ERROR"));
+                    .orElseThrow(InternalNotFoundAppSettingsException::new);
 
             return getSumAmountIfTransactionTypeIsNull(payments, appSettings);
         }
