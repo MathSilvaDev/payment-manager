@@ -4,8 +4,11 @@ import com.math.payment.application.payment.dto.request.CreatePaymentRequest;
 import com.math.payment.application.payment.dto.request.EditPaymentRequest;
 import com.math.payment.application.payment.dto.response.PaymentPageResponse;
 import com.math.payment.application.payment.dto.response.PaymentResponse;
+import com.math.payment.application.payment.dto.response.PaymentValuesResponse;
 import com.math.payment.application.payment.specification.PaymentSpecification;
 import com.math.payment.application.payment.specification.filter.PaymentFilter;
+import com.math.payment.domain.appSettings.entity.AppSettings;
+import com.math.payment.domain.appSettings.repository.AppSettingsRepository;
 import com.math.payment.domain.contact.entity.Contact;
 import com.math.payment.domain.contact.repository.ContactRepository;
 import com.math.payment.domain.payment.entity.Payment;
@@ -23,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +34,7 @@ public class PaymentServiceImpl implements PaymentService{
 
     private final PaymentRepository paymentRepository;
     private final ContactRepository contactRepository;
+    private final AppSettingsRepository appSettingsRepository;
 
     @Override
     public PaymentPageResponse findAll(int pageNumber, int pageSize, PaymentFilter filter) {
@@ -46,26 +51,17 @@ public class PaymentServiceImpl implements PaymentService{
         Page<PaymentResponse> paymentResponses = paymentRepository.findAll(spec, pageable)
                 .map(this::toResponse);
 
-        BigDecimal totalIncomeAmount = paymentRepository.findAll(spec)
-                .stream()
-                .filter(payment -> payment.getTransactionType() == TransactionType.INCOME)
-                .map(payment -> payment
-                        .getAmount()
-                        .add(payment.getFeeAmount()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<Payment> paymentList = paymentRepository.findAll(spec);
 
-        BigDecimal totalExpensiveAmount = paymentRepository.findAll(spec)
-                .stream()
-                .filter(payment -> payment.getTransactionType() == TransactionType.EXPENSE)
-                .map(payment -> payment
-                        .getAmount()
-                        .add(payment.getFeeAmount()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
+        BigDecimal totalIncomeAmount = getTotalAmount(paymentList, TransactionType.INCOME);
+        BigDecimal totalExpensiveAmount = getTotalAmount(paymentList, TransactionType.EXPENSE);
         BigDecimal totalAmount = totalIncomeAmount.subtract(totalExpensiveAmount);
 
-        return toPageResponse(paymentResponses, totalAmount);
+        BigDecimal totalCalculatedAmount = getTotalAmount(paymentList, null);
+
+        return toPageResponse(paymentResponses, totalAmount, totalCalculatedAmount);
     }
+
 
     @Override
     public PaymentResponse findById(Long id) {
@@ -116,6 +112,42 @@ public class PaymentServiceImpl implements PaymentService{
         paymentRepository.delete(payment);
     }
 
+    private BigDecimal getTotalAmount(List<Payment> payments, TransactionType type){
+        if(type == null){
+
+            AppSettings appSettings = appSettingsRepository.findFirstBy()
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.INTERNAL_SERVER_ERROR, "UNEXPECTED ERROR"));
+
+            return getSumAmountIfTransactionTypeIsNull(payments, appSettings);
+        }
+
+        return payments
+                .stream()
+                .filter(payment -> payment.getTransactionType() == type)
+                .map(payment -> payment
+                        .getAmount()
+                        .add(payment.getFeeAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal getSumAmountIfTransactionTypeIsNull(List<Payment> payments,
+                                                                  AppSettings appSettings) {
+        BigDecimal initialAmount = appSettings.getInitialAmount();
+
+        for(Payment payment : payments){
+            BigDecimal currentAmount =
+                    payment.getAmount().add(payment.getFeeAmount());
+
+            if (payment.getTransactionType() == TransactionType.INCOME) {
+                initialAmount = initialAmount.add(currentAmount);
+            } else {
+                initialAmount = initialAmount.subtract(currentAmount);
+            }
+        }
+        return initialAmount;
+    }
+
     private PaymentResponse toResponse(Payment payment){
         return new PaymentResponse(
                 payment.getId(),
@@ -133,10 +165,15 @@ public class PaymentServiceImpl implements PaymentService{
     }
 
     private PaymentPageResponse toPageResponse(Page<PaymentResponse> pageResponse,
-                                               BigDecimal value){
+                                               BigDecimal totalAmount,
+                                               BigDecimal BigDecimalTotalCalculatedAmount){
         return new PaymentPageResponse(
                 pageResponse,
-                value
+
+                new PaymentValuesResponse(
+                        totalAmount,
+                        BigDecimalTotalCalculatedAmount
+                )
         );
     }
 

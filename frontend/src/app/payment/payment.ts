@@ -38,7 +38,10 @@ export class Payment implements OnInit {
       last: true,
       number: 0,
     },
-    totalAmount: 0,
+    paymentValuesResponse: {
+      totalAmount: 0,
+      totalCalculatedAmount: 0,
+    },
   });
 
   ngOnInit(): void {
@@ -46,7 +49,11 @@ export class Payment implements OnInit {
   }
 
   isNegativeTotalAmount(): boolean {
-    return String(this.pagePaymentResponse().totalAmount).includes('-');
+    return String(this.pagePaymentResponse().paymentValuesResponse.totalAmount).includes('-');
+  }
+
+  isZeroAmount(amount: number): boolean {
+    return amount === 0;
   }
 
   getAll(): void {

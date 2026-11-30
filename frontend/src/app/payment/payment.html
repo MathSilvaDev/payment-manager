@@ -19,8 +19,15 @@
     <strong
       [class.total-negative]="isNegativeTotalAmount()"
       [class.total-positive]="!isNegativeTotalAmount()"
+      [class.total-zero]="isZeroAmount(pagePaymentResponse().paymentValuesResponse.totalAmount)"
     >
-      {{ pagePaymentResponse().totalAmount | number: '1.2-2' }}
+      {{ pagePaymentResponse().paymentValuesResponse.totalAmount | number: '1.2-2' }}
+      <span
+        class="calculated-total"
+        [class.total-zero]="isZeroAmount(pagePaymentResponse().paymentValuesResponse.totalCalculatedAmount)"
+      >
+        ({{ pagePaymentResponse().paymentValuesResponse.totalCalculatedAmount | number: '1.2-2' }})
+      </span>
     </strong>
   </div>
   <section class="payments-panel">

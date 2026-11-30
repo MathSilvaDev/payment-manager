@@ -73,6 +73,10 @@ p {
 .total-card strong.total-positive {
   color: #48d6a2;
 }
+.total-card strong.total-zero,
+.total-card span.total-zero {
+  color: #fff;
+}
 .header-actions .btn-primary,
 .header-actions .btn-secondary {
   min-width: 132px;
