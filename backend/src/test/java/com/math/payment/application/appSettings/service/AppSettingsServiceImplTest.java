@@ -1,5 +1,6 @@
 package com.math.payment.application.appSettings.service;
 
+import com.math.payment.application.appSettings.dto.request.EditAppSettingsRequest;
 import com.math.payment.application.appSettings.dto.response.AppSettingsResponse;
 import com.math.payment.domain.appSettings.entity.AppSettings;
 import com.math.payment.domain.appSettings.repository.AppSettingsRepository;
@@ -16,7 +17,6 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,11 +30,11 @@ class AppSettingsServiceImplTest {
     private AppSettingsServiceImpl appSettingsService;
 
     @Nested
-    class find{
+    class Find{
 
         @Test
         void shouldFindSuccessfully(){
-            AppSettings appSettings = new AppSettings(BigDecimal.TEN);
+            AppSettings appSettings = new AppSettings(BigDecimal.ZERO);
 
             when(appSettingsRepository.findFirstBy())
                     .thenReturn(Optional.of(appSettings));
@@ -47,13 +47,46 @@ class AppSettingsServiceImplTest {
         }
 
         @Test
-        void shouldThrowInternalNotFoundAppSettingsException(){
+        void shouldThrowIfNotFound(){
             when(appSettingsRepository.findFirstBy())
                     .thenReturn(Optional.empty());
 
             assertThrows(InternalNotFoundAppSettingsException.class,
                     () -> appSettingsService.find());
 
+        }
+    }
+
+    @Nested
+    class Edit{
+
+        @Test
+        void shouldEditSuccessfully(){
+
+            EditAppSettingsRequest appRequest = new EditAppSettingsRequest(BigDecimal.ONE);
+            AppSettings appSettings = new AppSettings(BigDecimal.ZERO);
+
+            when(appSettingsRepository.findFirstBy())
+                    .thenReturn(Optional.of(appSettings));
+
+            assertEquals(BigDecimal.ZERO, appSettings.getInitialAmount());
+
+            appSettingsService.edit(appRequest);
+
+            verify(appSettingsRepository).findFirstBy();
+
+            assertEquals(BigDecimal.ONE, appSettings.getInitialAmount());
+        }
+
+        @Test
+        void shouldThrowIfNotFound(){
+            EditAppSettingsRequest appRequest = new EditAppSettingsRequest(BigDecimal.ONE);
+
+            when(appSettingsRepository.findFirstBy())
+                    .thenReturn(Optional.empty());
+
+            assertThrows(InternalNotFoundAppSettingsException.class,
+                    () -> appSettingsService.edit(appRequest));
         }
     }
 
